@@ -1,234 +1,176 @@
 /**
- * AJANA MILK AGENCY MANAGEMENT SYSTEM
- * Stock Management Module Controller
+ * AJANA MILK AGENCY - STOCK MANAGEMENT CONTROLLER
+ * Simple stock formula: Remaining = Opening + Added - Sold
+ * Add stock with live recalculation and localStorage persistence
  */
 
-let stockEntriesList = [];
-
 document.addEventListener('DOMContentLoaded', () => {
-  initStockForm();
-  loadStockEntries();
-  checkUrlParams();
+  initStockPage();
 });
 
-function initStockForm() {
-  populateProductDropdown();
+function initStockPage() {
+  loadStockTable();
+  populateStockProductSelect();
 
-  const productSelect = document.getElementById('stockProductSelect');
-  const qtyInput = document.getElementById('stockQuantity');
-  const priceInput = document.getElementById('stockPurchasePrice');
-  const dateInput = document.getElementById('stockDate');
-
-  if (dateInput) {
-    dateInput.value = new Date().toISOString().split('T')[0];
-  }
-
-  if (productSelect) {
-    productSelect.addEventListener('change', handleProductSelectionChange);
-  }
-
-  if (qtyInput) {
-    qtyInput.addEventListener('input', calculateStockTotalAndPreview);
-  }
-
-  if (priceInput) {
-    priceInput.addEventListener('input', calculateStockTotalAndPreview);
-  }
-
-  const form = document.getElementById('stockEntryForm');
-  if (form) {
-    form.addEventListener('submit', handleSaveStockEntry);
-  }
-
-  const searchInput = document.getElementById('searchStockInput');
-  if (searchInput) {
-    searchInput.addEventListener('input', filterStockHistory);
+  const addForm = document.getElementById('addStockForm');
+  if (addForm) {
+    addForm.addEventListener('submit', handleSaveStock);
   }
 }
 
-function populateProductDropdown() {
+function populateStockProductSelect() {
   const select = document.getElementById('stockProductSelect');
   if (!select) return;
 
-  const products = window.ajanaDataStore.getProducts();
-  let html = '<option value="">-- Select Milk / Dairy Product --</option>';
-
+  const products = window.ajanaStore.getProducts();
+  let html = '';
   products.forEach(p => {
-    html += `<option value="${p.id}" data-price="${p.purchase_price}" data-stock="${p.current_stock}" data-unit="${p.unit}">
-      ${p.product_name} (${p.brand}) - Current Stock: ${p.current_stock}
-    </option>`;
+    html += `<option value="${p.id}">${p.name} (Current: ${p.unit})</option>`;
   });
-
   select.innerHTML = html;
 }
 
-function handleProductSelectionChange() {
-  const select = document.getElementById('stockProductSelect');
-  const selectedOption = select.options[select.selectedIndex];
-
-  if (!selectedOption || !selectedOption.value) {
-    document.getElementById('stockPurchasePrice').value = '';
-    document.getElementById('stockCalculationPreview').innerHTML = '';
-    return;
-  }
-
-  const defaultPrice = selectedOption.getAttribute('data-price') || 0;
-  document.getElementById('stockPurchasePrice').value = defaultPrice;
-
-  calculateStockTotalAndPreview();
-}
-
-function calculateStockTotalAndPreview() {
-  const select = document.getElementById('stockProductSelect');
-  const selectedOption = select.options[select.selectedIndex];
-  const qty = parseInt(document.getElementById('stockQuantity').value) || 0;
-  const price = parseFloat(document.getElementById('stockPurchasePrice').value) || 0;
-
-  const total = qty * price;
-  const totalDisplay = document.getElementById('stockTotalAmountDisplay');
-  if (totalDisplay) {
-    totalDisplay.textContent = formatCurrency(total);
-  }
-
-  const previewBox = document.getElementById('stockCalculationPreview');
-  if (!previewBox || !selectedOption || !selectedOption.value) return;
-
-  const currentStock = parseInt(selectedOption.getAttribute('data-stock')) || 0;
-  const newStock = currentStock + qty;
-
-  previewBox.innerHTML = `
-    <div class="alert alert-info py-2 px-3 mb-0 small">
-      <div class="d-flex justify-content-between align-items-center">
-        <span>Current Stock: <strong>${currentStock}</strong></span>
-        <i class="bi bi-arrow-right text-primary"></i>
-        <span>Incoming: <strong class="text-success">+${qty}</strong></span>
-        <i class="bi bi-arrow-right text-primary"></i>
-        <span>Updated Stock: <strong class="text-primary fs-6">${newStock}</strong> pkts</span>
-      </div>
-    </div>
-  `;
-}
-
-function handleSaveStockEntry(e) {
-  e.preventDefault();
-
-  const productId = document.getElementById('stockProductSelect').value;
-  const qty = parseInt(document.getElementById('stockQuantity').value);
-  const price = parseFloat(document.getElementById('stockPurchasePrice').value);
-  const supplier = document.getElementById('stockSupplier').value.trim();
-  const date = document.getElementById('stockDate').value;
-  const batch = document.getElementById('stockBatch').value.trim();
-  const remarks = document.getElementById('stockRemarks').value.trim();
-
-  if (!productId || isNaN(qty) || qty <= 0 || isNaN(price) || price < 0 || !supplier) {
-    showToast('Please fill all required stock fields with valid quantities', 'warning');
-    return;
-  }
-
-  const prod = window.ajanaDataStore.getProductById(productId);
-  if (!prod) {
-    showToast('Selected product was not found', 'error');
-    return;
-  }
-
-  const entryData = {
-    entry_date: date,
-    product_id: Number(productId),
-    product_name: prod.product_name,
-    quantity_received: qty,
-    supplier_name: supplier,
-    purchase_price: price,
-    batch_number: batch || 'BATCH-' + Date.now().toString().slice(-4),
-    remarks: remarks
-  };
-
-  window.ajanaDataStore.addStockEntry(entryData);
-  showToast(`Successfully received ${qty} units of ${prod.product_name}! Stock updated.`, 'success');
-
-  // Reset form
-  document.getElementById('stockEntryForm').reset();
-  document.getElementById('stockDate').value = new Date().toISOString().split('T')[0];
-  document.getElementById('stockTotalAmountDisplay').textContent = '₹0.00';
-  document.getElementById('stockCalculationPreview').innerHTML = '';
-
-  populateProductDropdown();
-  loadStockEntries();
-  updateSidebarBadges();
-}
-
-function loadStockEntries() {
-  stockEntriesList = window.ajanaDataStore.getStockEntries();
-  renderStockHistory(stockEntriesList);
-}
-
-function filterStockHistory() {
-  const query = (document.getElementById('searchStockInput')?.value || '').toLowerCase().trim();
-  const filtered = stockEntriesList.filter(entry =>
-    entry.product_name.toLowerCase().includes(query) ||
-    entry.supplier_name.toLowerCase().includes(query) ||
-    entry.entry_number.toLowerCase().includes(query) ||
-    (entry.batch_number && entry.batch_number.toLowerCase().includes(query))
-  );
-  renderStockHistory(filtered);
-}
-
-function renderStockHistory(entries) {
-  const tbody = document.getElementById('stockHistoryTableBody');
-  const totalAmountEl = document.getElementById('totalInwardCostSummary');
-  const totalUnitsEl = document.getElementById('totalInwardUnitsSummary');
-
+function loadStockTable() {
+  const tbody = document.getElementById('stockTableBody');
+  const mobileContainer = document.getElementById('stockMobileContainer');
   if (!tbody) return;
 
-  let sumAmount = 0;
-  let sumUnits = 0;
+  const stockList = window.ajanaStore.getStockSummary();
 
-  if (entries.length === 0) {
-    tbody.innerHTML = `
+  let tableHtml = '';
+  let mobileHtml = '';
+
+  let totalOpening = 0;
+  let totalAdded = 0;
+  let totalSold = 0;
+  let totalRemaining = 0;
+
+  stockList.forEach(item => {
+    totalOpening += item.opening_stock;
+    totalAdded += item.added;
+    totalSold += item.sold;
+    totalRemaining += item.remaining;
+
+    let stockBadge = `<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">In Stock</span>`;
+    if (item.remaining <= 0) {
+      stockBadge = `<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">Out of Stock</span>`;
+    } else if (item.remaining <= 25) {
+      stockBadge = `<span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1">Low Stock</span>`;
+    }
+
+    // Desktop Row
+    tableHtml += `
       <tr>
-        <td colspan="7" class="text-center py-4 text-muted">
-          No stock delivery logs found.
+        <td>
+          <div class="fw-bold text-dark fs-6">${item.name}</div>
+          <small class="text-muted">${item.brand} • Rate: ${formatRupee(item.rate)}</small>
+        </td>
+        <td class="text-secondary fw-semibold">${item.opening_stock}</td>
+        <td class="text-success fw-bold">+${item.added}</td>
+        <td class="text-danger fw-bold">-${item.sold}</td>
+        <td>
+          <span class="fw-bold fs-5 text-primary">${item.remaining}</span>
+        </td>
+        <td>${stockBadge}</td>
+        <td>
+          <button class="btn btn-sm btn-outline-primary" onclick="openAddStockModal(${item.id})">
+            <i class="bi bi-plus-circle"></i> Add Stock
+          </button>
         </td>
       </tr>
     `;
-    if (totalAmountEl) totalAmountEl.textContent = '₹0.00';
-    if (totalUnitsEl) totalUnitsEl.textContent = '0 pkts';
-    return;
-  }
 
-  let html = '';
-  entries.forEach(entry => {
-    sumAmount += Number(entry.total_amount || 0);
-    sumUnits += Number(entry.quantity_received || 0);
+    // Mobile Card
+    mobileHtml += `
+      <div class="card agency-card mb-2.5">
+        <div class="card-body p-3">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <div class="fw-bold text-dark fs-6">${item.name}</div>
+              <small class="text-muted">${item.brand} • Rate: ${formatRupee(item.rate)}</small>
+            </div>
+            <div>${stockBadge}</div>
+          </div>
 
-    html += `
-      <tr>
-        <td class="fw-semibold text-primary">${entry.entry_number}</td>
-        <td>${formatDate(entry.entry_date)}</td>
-        <td>
-          <div class="fw-bold">${entry.product_name}</div>
-          <small class="text-muted">Batch: ${entry.batch_number || '-'}</small>
-        </td>
-        <td class="text-secondary">${entry.supplier_name}</td>
-        <td class="fw-bold text-success">+${entry.quantity_received}</td>
-        <td>${formatCurrency(entry.purchase_price)}</td>
-        <td class="fw-bold text-dark">${formatCurrency(entry.total_amount)}</td>
-      </tr>
+          <div class="row g-2 text-center py-2 bg-light rounded-3 my-2 border">
+            <div class="col-3">
+              <span class="text-muted small d-block">Opening</span>
+              <span class="fw-bold text-dark">${item.opening_stock}</span>
+            </div>
+            <div class="col-3">
+              <span class="text-muted small d-block">Added</span>
+              <span class="fw-bold text-success">+${item.added}</span>
+            </div>
+            <div class="col-3">
+              <span class="text-muted small d-block">Sold</span>
+              <span class="fw-bold text-danger">-${item.sold}</span>
+            </div>
+            <div class="col-3 border-start">
+              <span class="text-primary small d-block fw-bold">Remaining</span>
+              <span class="fw-bold fs-6 text-primary">${item.remaining}</span>
+            </div>
+          </div>
+
+          <div class="text-end pt-1">
+            <button class="btn btn-sm btn-primary w-100 py-1.5" onclick="openAddStockModal(${item.id})">
+              <i class="bi bi-plus-circle"></i> + Add Incoming Stock
+            </button>
+          </div>
+        </div>
+      </div>
     `;
   });
 
-  tbody.innerHTML = html;
-  if (totalAmountEl) totalAmountEl.textContent = formatCurrency(sumAmount);
-  if (totalUnitsEl) totalUnitsEl.textContent = `${sumUnits} pkts`;
+  tbody.innerHTML = tableHtml;
+  if (mobileContainer) mobileContainer.innerHTML = mobileHtml;
+
+  // Summary header metrics
+  const sumRemainingEl = document.getElementById('stockTotalRemaining');
+  const sumSoldEl = document.getElementById('stockTotalSold');
+  const sumAddedEl = document.getElementById('stockTotalAdded');
+
+  if (sumRemainingEl) sumRemainingEl.textContent = `${totalRemaining} pkts`;
+  if (sumSoldEl) sumSoldEl.textContent = `${totalSold} pkts`;
+  if (sumAddedEl) sumAddedEl.textContent = `+${totalAdded} pkts`;
 }
 
-function checkUrlParams() {
-  const params = new URLSearchParams(window.location.search);
-  const prodId = params.get('prodId');
-  if (prodId) {
-    const select = document.getElementById('stockProductSelect');
-    if (select) {
-      select.value = prodId;
-      handleProductSelectionChange();
-    }
+function openAddStockModal(preselectProdId = null) {
+  populateStockProductSelect();
+  if (preselectProdId) {
+    document.getElementById('stockProductSelect').value = preselectProdId;
   }
+  document.getElementById('stockQuantityInput').value = '';
+  document.getElementById('stockSupplierInput').value = 'Amul Dairy Depot';
+
+  const modalEl = document.getElementById('addStockModal');
+  if (modalEl) {
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    modal.show();
+  }
+}
+
+function handleSaveStock(e) {
+  e.preventDefault();
+
+  const prodId = document.getElementById('stockProductSelect').value;
+  const qty = parseInt(document.getElementById('stockQuantityInput').value) || 0;
+  const supplier = document.getElementById('stockSupplierInput').value.trim();
+
+  if (!prodId || qty <= 0) {
+    showToast('Please enter a valid incoming quantity', 'warning');
+    return;
+  }
+
+  window.ajanaStore.addStock(prodId, qty, supplier);
+
+  // Success Confirmation as requested
+  showToast('Stock updated successfully! ✓', 'success');
+
+  const modalEl = document.getElementById('addStockModal');
+  if (modalEl) {
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+  }
+
+  loadStockTable();
 }

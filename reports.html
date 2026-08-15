@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Ajana Milk Agency - Daily & Monthly Reports, Chart Analytics, Profitability and Sales Summaries">
-  <title>Reports & Analytics - Ajana Milk Agency</title>
+  <meta name="description" content="AJANA MILK AGENCY - Reports, Sales Analytics and 7-Day Chart Trends">
+  <title>Reports - AJANA MILK AGENCY</title>
   <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <!-- Bootstrap Icons -->
@@ -17,302 +17,181 @@
 <body>
 
   <div class="app-wrapper">
-    <!-- Desktop & Tablet Sidebar -->
+    <!-- Left Sidebar for Laptop / Desktop -->
     <aside class="app-sidebar">
       <div class="sidebar-header">
         <div class="sidebar-brand-icon">
           <i class="bi bi-droplet-fill"></i>
         </div>
-        <div class="sidebar-brand-text">
-          <span class="sidebar-brand-title">Ajana Milk Agency</span>
-          <span class="sidebar-brand-sub">Dairy Management</span>
+        <div>
+          <div class="sidebar-brand-title">AJANA</div>
+          <div class="sidebar-brand-sub">Milk Agency</div>
         </div>
       </div>
 
       <div class="sidebar-nav-container">
-        <div class="nav-section-title">Core Operations</div>
         <ul class="sidebar-nav">
           <li class="sidebar-nav-item">
             <a href="dashboard.html" class="sidebar-nav-link">
-              <i class="bi bi-grid-1x2-fill"></i>
+              <i class="bi bi-grid-fill"></i>
               <span>Dashboard</span>
             </a>
           </li>
           <li class="sidebar-nav-item">
             <a href="sales.html" class="sidebar-nav-link">
-              <i class="bi bi-cart-check-fill"></i>
-              <span>Fast Sales Entry</span>
-              <span class="badge bg-primary rounded-pill ms-auto" style="font-size: 0.65rem;">POS</span>
+              <i class="bi bi-plus-circle-fill text-primary"></i>
+              <span>Add Sale</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="records.html" class="sidebar-nav-link">
+              <i class="bi bi-journal-text"></i>
+              <span>Daily Records</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="customers.html" class="sidebar-nav-link">
+              <i class="bi bi-people-fill"></i>
+              <span>Customers</span>
             </a>
           </li>
           <li class="sidebar-nav-item">
             <a href="stock.html" class="sidebar-nav-link">
-              <i class="bi bi-box-arrow-in-down"></i>
-              <span>Stock Inward</span>
-            </a>
-          </li>
-          <li class="sidebar-nav-item">
-            <a href="products.html" class="sidebar-nav-link">
-              <i class="bi bi-boxes"></i>
-              <span>Products Catalog</span>
-              <span class="low-stock-count-badge" style="display:none;">0</span>
-            </a>
-          </li>
-        </ul>
-
-        <div class="nav-section-title">Accounts & Records</div>
-        <ul class="sidebar-nav">
-          <li class="sidebar-nav-item">
-            <a href="customers.html" class="sidebar-nav-link">
-              <i class="bi bi-people-fill"></i>
-              <span>Customers Ledger</span>
-            </a>
-          </li>
-          <li class="sidebar-nav-item">
-            <a href="billing.html" class="sidebar-nav-link">
-              <i class="bi bi-receipt-cutoff"></i>
-              <span>Customer Bills</span>
-            </a>
-          </li>
-          <li class="sidebar-nav-item">
-            <a href="payments.html" class="sidebar-nav-link">
-              <i class="bi bi-wallet2"></i>
-              <span>Payment Entries</span>
+              <i class="bi bi-box-seam-fill"></i>
+              <span>Stock</span>
             </a>
           </li>
           <li class="sidebar-nav-item">
             <a href="reports.html" class="sidebar-nav-link active">
-              <i class="bi bi-graph-up-arrow"></i>
-              <span>Reports & Analytics</span>
+              <i class="bi bi-bar-chart-fill"></i>
+              <span>Reports</span>
             </a>
           </li>
         </ul>
       </div>
 
       <div class="sidebar-footer">
-        <div class="sidebar-user-card">
-          <div class="sidebar-user-avatar">AM</div>
-          <div class="sidebar-user-info">
-            <div class="sidebar-user-name">Ajana Milk Agency</div>
-            <div class="sidebar-user-role">Owner / Admin</div>
-          </div>
-          <button class="sidebar-logout-btn" title="Logout">
-            <i class="bi bi-box-arrow-right"></i>
-          </button>
-        </div>
+        <button class="btn btn-sm btn-outline-light w-100 text-start" onclick="resetDemoDataWithConfirm()">
+          <i class="bi bi-arrow-counterclockwise"></i> Reset Demo Data
+        </button>
       </div>
     </aside>
 
     <!-- Main Content Area -->
     <main class="app-main-content">
-      <!-- Sticky Topbar Header -->
+      <!-- Topbar Header -->
       <header class="app-topbar">
-        <div class="topbar-left">
-          <button class="sidebar-toggle-btn d-lg-none" id="sidebarToggleBtn" aria-label="Toggle Sidebar">
-            <i class="bi bi-list"></i>
-          </button>
-          <h1 class="topbar-page-title">Agency Business Reports & Analytics</h1>
+        <div>
+          <h4 class="fw-bold mb-0 text-dark">Business Reports & Analytics</h4>
+          <span class="text-muted small">Sales summaries, payment collections & visual charts</span>
         </div>
 
-        <div class="topbar-right">
-          <button class="btn btn-outline-secondary btn-sm" onclick="exportReportCSV()">
-            <i class="bi bi-file-earmark-spreadsheet"></i> <span class="d-none d-sm-inline">Export CSV</span>
-          </button>
-          <button class="btn btn-primary btn-sm" onclick="window.print()">
-            <i class="bi bi-printer"></i> <span class="d-none d-sm-inline">Print Report</span>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-outline-secondary btn-sm" onclick="exportReportsCSV()">
+            <i class="bi bi-download"></i> Export CSV
           </button>
         </div>
       </header>
 
-      <!-- Page Body Container -->
+      <!-- Page Container -->
       <div class="page-container">
 
-        <!-- Date Range Filter Card -->
-        <div class="agency-card mb-4 no-print">
+        <!-- Date Filter Buttons -->
+        <div class="agency-card mb-4">
           <div class="agency-card-body p-3">
-            <div class="row g-2 align-items-center">
-              <div class="col-12 col-sm-3">
-                <select id="reportDatePreset" class="form-select form-select-sm">
-                  <option value="THIS_MONTH">This Month</option>
-                  <option value="TODAY">Today Only</option>
-                  <option value="THIS_WEEK">This Week</option>
-                  <option value="CUSTOM">Custom Date Range</option>
-                </select>
-              </div>
-
-              <div class="col-6 col-sm-3">
-                <input type="date" id="reportStartDate" class="form-control form-control-sm">
-              </div>
-
-              <div class="col-6 col-sm-3">
-                <input type="date" id="reportEndDate" class="form-control form-control-sm">
-              </div>
-
-              <div class="col-12 col-sm-3">
-                <button type="button" class="btn btn-primary btn-sm w-100" id="applyReportFilterBtn">
-                  <i class="bi bi-filter"></i> Apply Filter
-                </button>
-              </div>
+            <div class="filter-pills-group">
+              <button type="button" class="filter-pill-btn report-filter-pill active" data-filter="LAST_7_DAYS">
+                Last 7 Days
+              </button>
+              <button type="button" class="filter-pill-btn report-filter-pill" data-filter="TODAY">
+                Today
+              </button>
+              <button type="button" class="filter-pill-btn report-filter-pill" data-filter="YESTERDAY">
+                Yesterday
+              </button>
+              <button type="button" class="filter-pill-btn report-filter-pill" data-filter="THIS_MONTH">
+                This Month
+              </button>
             </div>
           </div>
         </div>
 
-        <!-- Section 1: Daily / Period Metrics Summary -->
-        <h5 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
-          <i class="bi bi-calendar2-check text-primary"></i> Daily & Period Sales Summary
-        </h5>
+        <!-- 4 Summary Metric Cards -->
         <div class="row g-3 mb-4">
-          <div class="col-6 col-lg">
-            <div class="stat-card">
-              <span class="stat-label">Total Sales</span>
-              <div class="stat-value text-primary fs-4" id="repDailySales">₹0.00</div>
-              <span class="stat-subtext text-muted">Billed revenue</span>
+          <div class="col-6 col-lg-3">
+            <div class="kpi-card">
+              <span class="kpi-label">Total Sales</span>
+              <div class="kpi-value text-primary" id="repTotalSales">₹ 0</div>
+              <span class="kpi-subtext">Total billed revenue</span>
             </div>
           </div>
 
-          <div class="col-6 col-lg">
-            <div class="stat-card">
-              <span class="stat-label">Quantity Sold</span>
-              <div class="stat-value text-info fs-4" id="repDailyQty">0 pkts</div>
-              <span class="stat-subtext text-muted">Packets & bottles</span>
+          <div class="col-6 col-lg-3">
+            <div class="kpi-card">
+              <span class="kpi-label">Items Sold</span>
+              <div class="kpi-value text-info" id="repTotalItems">0 pkts</div>
+              <span class="kpi-subtext">Total pouches & bottles</span>
             </div>
           </div>
 
-          <div class="col-6 col-lg">
-            <div class="stat-card">
-              <span class="stat-label">Cash Sales</span>
-              <div class="stat-value text-success fs-4" id="repDailyCash">₹0.00</div>
-              <span class="stat-subtext text-muted">Counter cash</span>
+          <div class="col-6 col-lg-3">
+            <div class="kpi-card">
+              <span class="kpi-label">Total Paid</span>
+              <div class="kpi-value text-success" id="repTotalPaid">₹ 0</div>
+              <span class="kpi-subtext">Cash & digital collections</span>
             </div>
           </div>
 
-          <div class="col-6 col-lg">
-            <div class="stat-card">
-              <span class="stat-label">UPI Digital Sales</span>
-              <div class="stat-value text-primary fs-4" id="repDailyUpi">₹0.00</div>
-              <span class="stat-subtext text-muted">QR & Apps</span>
-            </div>
-          </div>
-
-          <div class="col-6 col-lg">
-            <div class="stat-card">
-              <span class="stat-label">Pending Credit</span>
-              <div class="stat-value text-danger fs-4" id="repDailyPending">₹0.00</div>
-              <span class="stat-subtext text-muted">Customer credit</span>
+          <div class="col-6 col-lg-3">
+            <div class="kpi-card">
+              <span class="kpi-label">Total Pending</span>
+              <div class="kpi-value text-danger" id="repTotalPending">₹ 0</div>
+              <span class="kpi-subtext">Outstanding customer credit</span>
             </div>
           </div>
         </div>
 
-        <!-- Section 2: Monthly Business & Profitability Summary -->
-        <h5 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
-          <i class="bi bi-pie-chart text-success"></i> Monthly Business & Profitability Summary
-        </h5>
-        <div class="row g-3 mb-4">
-          <div class="col-6 col-lg">
-            <div class="stat-card">
-              <span class="stat-label">Total Sales</span>
-              <div class="stat-value text-dark fs-4" id="repMonthlySales">₹0.00</div>
-              <span class="stat-subtext text-muted">Turnover</span>
-            </div>
-          </div>
-
-          <div class="col-6 col-lg">
-            <div class="stat-card">
-              <span class="stat-label">Total Purchases</span>
-              <div class="stat-value text-warning fs-4" id="repMonthlyPurchases">₹0.00</div>
-              <span class="stat-subtext text-muted">Dairy depot inward</span>
-            </div>
-          </div>
-
-          <div class="col-6 col-lg">
-            <div class="stat-card">
-              <span class="stat-label">Est. Gross Profit</span>
-              <div class="stat-value text-success fs-4" id="repMonthlyProfit">₹0.00</div>
-              <span class="stat-subtext text-muted">~12% Agency Margin</span>
-            </div>
-          </div>
-
-          <div class="col-6 col-lg">
-            <div class="stat-card">
-              <span class="stat-label">Total Customers</span>
-              <div class="stat-value text-secondary fs-4" id="repMonthlyCust">0</div>
-              <span class="stat-subtext text-muted">Registered accounts</span>
-            </div>
-          </div>
-
-          <div class="col-6 col-lg">
-            <div class="stat-card">
-              <span class="stat-label">Pending Payments</span>
-              <div class="stat-value text-danger fs-4" id="repMonthlyPendingPay">₹0.00</div>
-              <span class="stat-subtext text-muted">Total uncollected</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Section 3: Visual Analytics Charts -->
-        <h5 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
-          <i class="bi bi-bar-chart-line text-primary"></i> Interactive Visual Analytics
-        </h5>
-        <div class="row g-3 mb-4">
-          <!-- Chart 1: Revenue & Purchases -->
-          <div class="col-12 col-md-6">
+        <!-- Chart & Top Products Section -->
+        <div class="row g-3">
+          <!-- 7-Day Chart -->
+          <div class="col-12 col-lg-8">
             <div class="agency-card h-100">
-              <div class="agency-card-header">
-                <h6 class="agency-card-title">
-                  <i class="bi bi-currency-rupee text-primary"></i> Financial Flow Overview
-                </h6>
+              <div class="agency-card-header bg-light">
+                <h5 class="agency-card-title">
+                  <i class="bi bi-graph-up-arrow text-primary"></i> Last 7 Days Sales Trend
+                </h5>
+                <span class="badge bg-light text-secondary border">Daily Revenue (₹)</span>
               </div>
               <div class="agency-card-body">
-                <div style="height: 250px; position: relative;">
-                  <canvas id="chartSalesTrend"></canvas>
+                <div style="height: 280px; position: relative;">
+                  <canvas id="reportsSalesChart"></canvas>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Chart 2: Brand Distribution -->
-          <div class="col-12 col-md-6">
+          <!-- Top Selling Products -->
+          <div class="col-12 col-lg-4">
             <div class="agency-card h-100">
-              <div class="agency-card-header">
-                <h6 class="agency-card-title">
-                  <i class="bi bi-pie-chart text-info"></i> Dairy Brand Share
-                </h6>
+              <div class="agency-card-header bg-light">
+                <h5 class="agency-card-title">
+                  <i class="bi bi-trophy-fill text-warning"></i> Top Selling Products
+                </h5>
               </div>
-              <div class="agency-card-body">
-                <div style="height: 250px; position: relative;">
-                  <canvas id="chartBrandDistribution"></canvas>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Chart 3: Payment Modes -->
-          <div class="col-12 col-md-6">
-            <div class="agency-card h-100">
-              <div class="agency-card-header">
-                <h6 class="agency-card-title">
-                  <i class="bi bi-wallet text-success"></i> Cash vs Digital vs Credit
-                </h6>
-              </div>
-              <div class="agency-card-body">
-                <div style="height: 250px; position: relative;">
-                  <canvas id="chartPaymentModes"></canvas>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Chart 4: Top Selling Products -->
-          <div class="col-12 col-md-6">
-            <div class="agency-card h-100">
-              <div class="agency-card-header">
-                <h6 class="agency-card-title">
-                  <i class="bi bi-trophy text-warning"></i> Top 5 Selling Milk Products
-                </h6>
-              </div>
-              <div class="agency-card-body">
-                <div style="height: 250px; position: relative;">
-                  <canvas id="chartTopProducts"></canvas>
+              <div class="agency-card-body p-0">
+                <div class="table-responsive">
+                  <table class="agency-table">
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th class="text-center">Sold</th>
+                        <th class="text-end">Revenue</th>
+                      </tr>
+                    </thead>
+                    <tbody id="repTopProductsTableBody">
+                      <!-- Rendered dynamically -->
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
@@ -328,20 +207,20 @@
     <ul class="mobile-nav-list">
       <li class="mobile-nav-item">
         <a href="dashboard.html" class="mobile-nav-link">
-          <i class="bi bi-grid-1x2-fill"></i>
+          <i class="bi bi-grid-fill"></i>
           <span>Home</span>
         </a>
       </li>
       <li class="mobile-nav-item">
         <a href="sales.html" class="mobile-nav-link">
-          <i class="bi bi-cart-check-fill"></i>
-          <span>POS Sale</span>
+          <i class="bi bi-plus-circle-fill"></i>
+          <span>Sales</span>
         </a>
       </li>
       <li class="mobile-nav-item">
-        <a href="stock.html" class="mobile-nav-link">
-          <i class="bi bi-box-arrow-in-down"></i>
-          <span>Stock</span>
+        <a href="records.html" class="mobile-nav-link">
+          <i class="bi bi-journal-text"></i>
+          <span>Records</span>
         </a>
       </li>
       <li class="mobile-nav-item">
@@ -351,8 +230,14 @@
         </a>
       </li>
       <li class="mobile-nav-item">
+        <a href="stock.html" class="mobile-nav-link">
+          <i class="bi bi-box-seam-fill"></i>
+          <span>Stock</span>
+        </a>
+      </li>
+      <li class="mobile-nav-item">
         <a href="reports.html" class="mobile-nav-link active">
-          <i class="bi bi-graph-up"></i>
+          <i class="bi bi-bar-chart-fill"></i>
           <span>Reports</span>
         </a>
       </li>
@@ -361,8 +246,7 @@
 
   <!-- Bootstrap 5 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <!-- Application JS Modules -->
-  <script src="js/data-store.js"></script>
+  <!-- Application JS -->
   <script src="js/app.js"></script>
   <script src="js/reports.js"></script>
 </body>

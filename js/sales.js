@@ -1,399 +1,313 @@
 /**
- * AJANA MILK AGENCY MANAGEMENT SYSTEM
- * Fast Sales Entry & POS Billing Controller
+ * AJANA MILK AGENCY - DAILY SALES ENTRY CONTROLLER
+ * Fast multi-item sales entry with automatic stock deduction and customer history update
  */
 
-let currentCart = [];
-let allProducts = [];
-let allCustomers = [];
+let saleItemRows = [];
 
 document.addEventListener('DOMContentLoaded', () => {
-  initPOS();
+  initSalesEntry();
 });
 
-function initPOS() {
-  allProducts = window.ajanaDataStore.getProducts();
-  allCustomers = window.ajanaDataStore.getCustomers();
-
-  renderProductGrid();
-  populateCustomerSelect();
-  initPOSListeners();
-  updateCartDisplay();
+function initSalesEntry() {
+  populateCustomerDatalist();
+  // Start with 1 default product line
+  addItemRow(1); // default Amul 500ml
+  initSalesListeners();
 }
 
-function initPOSListeners() {
-  const searchInput = document.getElementById('posProductSearch');
-  if (searchInput) {
-    searchInput.addEventListener('input', () => {
-      const q = searchInput.value.toLowerCase().trim();
-      const filtered = allProducts.filter(p =>
-        p.product_name.toLowerCase().includes(q) ||
-        p.brand.toLowerCase().includes(q)
-      );
-      renderProductGrid(filtered);
-    });
-  }
+function populateCustomerDatalist() {
+  const datalist = document.getElementById('customerDatalist');
+  if (!datalist) return;
 
-  const brandFilter = document.getElementById('posBrandFilter');
-  if (brandFilter) {
-    brandFilter.addEventListener('change', () => {
-      const b = brandFilter.value;
-      const filtered = b === 'ALL' ? allProducts : allProducts.filter(p => p.brand === b);
-      renderProductGrid(filtered);
-    });
-  }
-
-  const custSelect = document.getElementById('posCustomerSelect');
-  if (custSelect) {
-    custSelect.addEventListener('change', handleCustomerChange);
-  }
-
-  const paidInput = document.getElementById('posPaidAmount');
-  if (paidInput) {
-    paidInput.addEventListener('input', calculateTotals);
-  }
-
-  const discountInput = document.getElementById('posDiscount');
-  if (discountInput) {
-    discountInput.addEventListener('input', calculateTotals);
-  }
-
-  const payModeSelect = document.getElementById('posPaymentMode');
-  if (payModeSelect) {
-    payModeSelect.addEventListener('change', () => {
-      const mode = payModeSelect.value;
-      const subtotal = calculateSubtotal();
-      const discount = parseFloat(document.getElementById('posDiscount').value) || 0;
-      const grandTotal = Math.max(0, subtotal - discount);
-
-      if (mode === 'CREDIT') {
-        document.getElementById('posPaidAmount').value = 0;
-      } else if (mode === 'CASH' || mode === 'UPI' || mode === 'BANK_TRANSFER') {
-        document.getElementById('posPaidAmount').value = grandTotal;
-      }
-      calculateTotals();
-    });
-  }
-}
-
-function populateCustomerSelect() {
-  const select = document.getElementById('posCustomerSelect');
-  if (!select) return;
-
-  let html = '<option value="">-- Counter Customer (Walk-in Cash) --</option>';
-  allCustomers.forEach(c => {
-    html += `<option value="${c.id}" data-mobile="${c.mobile_number}" data-pending="${c.current_pending_amount}" data-type="${c.customer_type}">
-      ${c.customer_name} (${c.mobile_number}) - Pending: ₹${c.current_pending_amount}
-    </option>`;
-  });
-
-  select.innerHTML = html;
-}
-
-function handleCustomerChange() {
-  const select = document.getElementById('posCustomerSelect');
-  const infoBox = document.getElementById('posCustomerInfoBox');
-  const selectedOption = select.options[select.selectedIndex];
-
-  if (!selectedOption || !selectedOption.value) {
-    if (infoBox) infoBox.style.display = 'none';
-    return;
-  }
-
-  const mobile = selectedOption.getAttribute('data-mobile') || '-';
-  const pending = parseFloat(selectedOption.getAttribute('data-pending')) || 0;
-  const type = selectedOption.getAttribute('data-type') || '';
-
-  if (infoBox) {
-    infoBox.style.display = 'block';
-    infoBox.innerHTML = `
-      <div class="p-2 bg-light border rounded small d-flex justify-content-between align-items-center">
-        <div>
-          <span class="fw-bold text-dark d-block">${selectedOption.text.split('(')[0]}</span>
-          <span class="text-muted"><i class="bi bi-telephone"></i> ${mobile}</span>
-        </div>
-        <div class="text-end">
-          <span class="text-muted d-block small">Old Ledger Due:</span>
-          <span class="badge ${pending > 0 ? 'bg-danger' : 'bg-success'}">${formatCurrency(pending)}</span>
-        </div>
-      </div>
-    `;
-  }
-}
-
-function renderProductGrid(products = allProducts) {
-  const container = document.getElementById('posProductGrid');
-  if (!container) return;
-
-  if (products.length === 0) {
-    container.innerHTML = `<div class="col-12 text-center py-4 text-muted">No matching dairy products found.</div>`;
-    return;
-  }
-
+  const customers = window.ajanaStore.getCustomers();
   let html = '';
-  products.forEach(p => {
-    const isOut = p.current_stock <= 0;
-    const isLow = p.current_stock > 0 && p.current_stock <= p.min_stock_level;
-
-    let stockTag = `<span class="text-success fw-semibold"><i class="bi bi-box-seam"></i> ${p.current_stock} pkts</span>`;
-    if (isOut) stockTag = `<span class="text-danger fw-bold"><i class="bi bi-x-circle"></i> Out</span>`;
-    else if (isLow) stockTag = `<span class="text-warning fw-bold"><i class="bi bi-exclamation-triangle"></i> Low (${p.current_stock})</span>`;
-
-    html += `
-      <div class="col-6 col-md-4 col-lg-4 mb-3">
-        <div class="pos-product-card ${isOut ? 'out-of-stock' : ''}" onclick="addToCart(${p.id})">
-          <div>
-            <span class="pos-brand-tag">${p.brand}</span>
-            <div class="pos-prod-name">${p.product_name}</div>
-          </div>
-          <div class="pos-prod-footer">
-            <div class="pos-prod-price">${formatCurrency(p.selling_price)}</div>
-            <div class="pos-stock-tag">${stockTag}</div>
-          </div>
-        </div>
-      </div>
-    `;
+  customers.forEach(c => {
+    html += `<option value="${c.name}" data-mobile="${c.mobile}" data-id="${c.id}" data-pending="${c.pending_amount}">`;
   });
-
-  container.innerHTML = html;
+  datalist.innerHTML = html;
 }
 
-function addToCart(productId) {
-  const prod = allProducts.find(p => p.id === productId);
+function initSalesListeners() {
+  // Customer input change handler (auto-fills mobile number & displays existing pending balance)
+  const nameInput = document.getElementById('saleCustName');
+  if (nameInput) {
+    nameInput.addEventListener('input', () => {
+      const val = nameInput.value.trim();
+      const customers = window.ajanaStore.getCustomers();
+      const match = customers.find(c => c.name.toLowerCase() === val.toLowerCase());
+      const mobileInput = document.getElementById('saleCustMobile');
+      const pendingBadge = document.getElementById('saleCustPendingBadge');
+
+      if (match) {
+        if (mobileInput) mobileInput.value = match.mobile;
+        if (pendingBadge) {
+          pendingBadge.innerHTML = match.pending_amount > 0
+            ? `<span class="badge bg-danger-subtle text-danger border border-danger-subtle">Old Due: ${formatRupee(match.pending_amount)}</span>`
+            : `<span class="badge bg-success-subtle text-success border border-success-subtle">No Old Due</span>`;
+        }
+      } else {
+        if (pendingBadge) pendingBadge.innerHTML = '';
+      }
+    });
+  }
+
+  // Payment Status Change
+  const statusSelect = document.getElementById('salePaymentStatus');
+  if (statusSelect) {
+    statusSelect.addEventListener('change', () => {
+      const modeSelect = document.getElementById('salePaymentMode');
+      if (modeSelect) {
+        if (statusSelect.value === 'Pending') {
+          modeSelect.value = 'Credit';
+        } else if (modeSelect.value === 'Credit') {
+          modeSelect.value = 'Cash';
+        }
+      }
+    });
+  }
+
+  // Save Sale Form Submit
+  const form = document.getElementById('salesEntryForm');
+  if (form) {
+    form.addEventListener('submit', handleSaveSale);
+  }
+}
+
+// Add a Product Row to the Bill Builder
+function addItemRow(defaultProdId = null) {
+  const products = window.ajanaStore.getProducts();
+  const rowId = Date.now() + Math.floor(Math.random() * 1000);
+
+  const defaultProd = defaultProdId
+    ? products.find(p => p.id === defaultProdId) || products[0]
+    : products[0];
+
+  const newRow = {
+    rowId,
+    product_id: defaultProd.id,
+    product_name: defaultProd.name,
+    quantity: 1,
+    rate: defaultProd.rate,
+    amount: defaultProd.rate * 1
+  };
+
+  saleItemRows.push(newRow);
+  renderItemRows();
+  calculateGrandTotal();
+}
+
+// Add Product via Quick Chip Button
+function quickAddProduct(prodId) {
+  const products = window.ajanaStore.getProducts();
+  const prod = products.find(p => p.id === Number(prodId));
   if (!prod) return;
 
-  if (prod.current_stock <= 0) {
-    showToast(`"${prod.product_name}" is currently out of stock!`, 'warning');
-    return;
-  }
-
-  const existing = currentCart.find(item => item.product_id === productId);
+  // Check if product already exists in item rows, if so increment quantity
+  const existing = saleItemRows.find(r => r.product_id === prod.id);
   if (existing) {
-    if (existing.quantity >= prod.current_stock) {
-      showToast(`Cannot add more than available stock (${prod.current_stock})`, 'warning');
-      return;
-    }
     existing.quantity += 1;
-    existing.total_price = existing.quantity * existing.unit_price;
+    existing.amount = existing.quantity * existing.rate;
   } else {
-    currentCart.push({
+    saleItemRows.push({
+      rowId: Date.now() + Math.floor(Math.random() * 1000),
       product_id: prod.id,
-      product_name: prod.product_name,
-      brand: prod.brand,
-      unit_price: prod.selling_price,
+      product_name: prod.name,
       quantity: 1,
-      total_price: prod.selling_price,
-      max_stock: prod.current_stock
+      rate: prod.rate,
+      amount: prod.rate * 1
     });
   }
 
-  updateCartDisplay();
+  renderItemRows();
+  calculateGrandTotal();
+  showToast(`Added ${prod.name} to bill`, 'info', 1200);
 }
 
-function updateCartItemQty(productId, delta) {
-  const item = currentCart.find(i => i.product_id === productId);
-  if (!item) return;
+// Remove an item row
+function removeItemRow(rowId) {
+  if (saleItemRows.length <= 1) {
+    showToast('At least one product item is required in a sale.', 'warning');
+    return;
+  }
+  saleItemRows = saleItemRows.filter(r => r.rowId !== rowId);
+  renderItemRows();
+  calculateGrandTotal();
+}
 
-  const newQty = item.quantity + delta;
+// Handle change in product select, quantity or rate inside a row
+function handleRowChange(rowId, field, value) {
+  const row = saleItemRows.find(r => r.rowId === rowId);
+  if (!row) return;
+
+  if (field === 'product_id') {
+    const prod = window.ajanaStore.getProductById(value);
+    if (prod) {
+      row.product_id = prod.id;
+      row.product_name = prod.name;
+      row.rate = prod.rate;
+      row.amount = row.quantity * row.rate;
+    }
+  } else if (field === 'quantity') {
+    row.quantity = Math.max(1, parseInt(value) || 1);
+    row.amount = row.quantity * row.rate;
+  } else if (field === 'rate') {
+    row.rate = Math.max(0, parseFloat(value) || 0);
+    row.amount = row.quantity * row.rate;
+  }
+
+  renderItemRows();
+  calculateGrandTotal();
+}
+
+// Adjust quantity with +/- button
+function adjustQty(rowId, delta) {
+  const row = saleItemRows.find(r => r.rowId === rowId);
+  if (!row) return;
+  const newQty = row.quantity + delta;
   if (newQty <= 0) {
-    removeFromCart(productId);
-    return;
-  }
-
-  if (newQty > item.max_stock) {
-    showToast(`Maximum available stock is ${item.max_stock}`, 'warning');
-    return;
-  }
-
-  item.quantity = newQty;
-  item.total_price = item.quantity * item.unit_price;
-  updateCartDisplay();
-}
-
-function removeFromCart(productId) {
-  currentCart = currentCart.filter(i => i.product_id !== productId);
-  updateCartDisplay();
-}
-
-function clearCart() {
-  if (currentCart.length === 0) return;
-  if (confirm('Clear all items from current bill?')) {
-    currentCart = [];
-    updateCartDisplay();
+    removeItemRow(rowId);
+  } else {
+    row.quantity = newQty;
+    row.amount = row.quantity * row.rate;
+    renderItemRows();
+    calculateGrandTotal();
   }
 }
 
-function calculateSubtotal() {
-  return currentCart.reduce((sum, item) => sum + item.total_price, 0);
-}
-
-function updateCartDisplay() {
-  const container = document.getElementById('posCartItemsContainer');
-  const countBadge = document.getElementById('posCartCountBadge');
-  const subtotalEl = document.getElementById('posSubtotal');
-  const grandTotalEl = document.getElementById('posGrandTotal');
-  const paidInput = document.getElementById('posPaidAmount');
-  const checkoutBtn = document.getElementById('posCompleteSaleBtn');
-
+// Render dynamic item rows
+function renderItemRows() {
+  const container = document.getElementById('salesItemRowsContainer');
   if (!container) return;
 
-  const totalItemsCount = currentCart.reduce((sum, i) => sum + i.quantity, 0);
-  if (countBadge) countBadge.textContent = `${totalItemsCount} items`;
-
-  if (currentCart.length === 0) {
-    container.innerHTML = `
-      <div class="text-center py-5 text-muted">
-        <i class="bi bi-cart-x fs-1 d-block mb-2 text-light"></i>
-        <span>No items selected yet.</span><br>
-        <small class="text-muted">Click any milk product on the left to add to bill.</small>
-      </div>
-    `;
-    if (subtotalEl) subtotalEl.textContent = '₹0.00';
-    if (grandTotalEl) grandTotalEl.textContent = '₹0.00';
-    if (paidInput) paidInput.value = 0;
-    if (checkoutBtn) checkoutBtn.disabled = true;
-    calculateTotals();
-    return;
-  }
-
-  if (checkoutBtn) checkoutBtn.disabled = false;
+  const products = window.ajanaStore.getProducts();
 
   let html = '';
-  currentCart.forEach(item => {
+  saleItemRows.forEach((row, index) => {
+    let optionsHtml = '';
+    products.forEach(p => {
+      const isSel = p.id === row.product_id ? 'selected' : '';
+      optionsHtml += `<option value="${p.id}" ${isSel}>${p.name} (₹${p.rate})</option>`;
+    });
+
     html += `
-      <div class="cart-item-row">
-        <div class="flex-grow-1 pe-2">
-          <div class="fw-bold text-dark" style="font-size: 0.88rem;">${item.product_name}</div>
-          <div class="small text-muted">${formatCurrency(item.unit_price)} each</div>
+      <div class="p-3 mb-2 bg-light border rounded-3 d-flex flex-wrap align-items-center gap-2">
+        <div class="flex-grow-1" style="min-width: 180px;">
+          <label class="form-label small text-muted mb-1">Product #${index + 1}</label>
+          <select class="form-select" onchange="handleRowChange(${row.rowId}, 'product_id', this.value)">
+            ${optionsHtml}
+          </select>
         </div>
-        <div class="cart-qty-control me-3">
-          <button class="cart-qty-btn" onclick="updateCartItemQty(${item.product_id}, -1)">-</button>
-          <span class="cart-qty-val">${item.quantity}</span>
-          <button class="cart-qty-btn" onclick="updateCartItemQty(${item.product_id}, 1)">+</button>
+
+        <div style="width: 140px;">
+          <label class="form-label small text-muted mb-1">Quantity</label>
+          <div class="input-group">
+            <button class="btn btn-outline-secondary px-2" type="button" onclick="adjustQty(${row.rowId}, -1)">-</button>
+            <input type="number" min="1" class="form-control text-center px-1 fw-bold" value="${row.quantity}"
+              onchange="handleRowChange(${row.rowId}, 'quantity', this.value)">
+            <button class="btn btn-outline-secondary px-2" type="button" onclick="adjustQty(${row.rowId}, 1)">+</button>
+          </div>
         </div>
-        <div class="text-end" style="min-width: 70px;">
-          <div class="fw-bold text-dark">${formatCurrency(item.total_price)}</div>
+
+        <div style="width: 100px;">
+          <label class="form-label small text-muted mb-1">Rate (₹)</label>
+          <input type="number" step="0.5" class="form-control text-end fw-semibold" value="${row.rate}"
+            onchange="handleRowChange(${row.rowId}, 'rate', this.value)">
         </div>
-        <button class="btn btn-link text-danger p-0 ms-2" onclick="removeFromCart(${item.product_id})" title="Remove">
-          <i class="bi bi-trash"></i>
-        </button>
+
+        <div style="width: 110px;" class="text-end">
+          <label class="form-label small text-muted mb-1">Total</label>
+          <div class="fw-bold fs-6 text-dark pt-1">${formatRupee(row.amount)}</div>
+        </div>
+
+        <div class="pt-4">
+          <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeItemRow(${row.rowId})" title="Remove item">
+            <i class="bi bi-trash"></i>
+          </button>
+        </div>
       </div>
     `;
   });
 
   container.innerHTML = html;
-  calculateTotals();
 }
 
-function calculateTotals() {
-  const subtotal = calculateSubtotal();
-  const discount = parseFloat(document.getElementById('posDiscount')?.value) || 0;
-  const grandTotal = Math.max(0, subtotal - discount);
-
-  const subtotalEl = document.getElementById('posSubtotal');
-  const grandTotalEl = document.getElementById('posGrandTotal');
-  const paidInput = document.getElementById('posPaidAmount');
-  const pendingEl = document.getElementById('posPendingBalance');
-
-  if (subtotalEl) subtotalEl.textContent = formatCurrency(subtotal);
-  if (grandTotalEl) grandTotalEl.textContent = formatCurrency(grandTotal);
-
-  if (paidInput && (!paidInput.value || paidInput.dataset.autoFilled === 'true')) {
-    const mode = document.getElementById('posPaymentMode')?.value;
-    if (mode !== 'CREDIT') {
-      paidInput.value = grandTotal;
-      paidInput.dataset.autoFilled = 'true';
-    }
+// Calculate Grand Total
+function calculateGrandTotal() {
+  const grandTotal = saleItemRows.reduce((sum, r) => sum + r.amount, 0);
+  const totalDisplay = document.getElementById('saleGrandTotalDisplay');
+  if (totalDisplay) {
+    totalDisplay.textContent = formatRupee(grandTotal);
   }
-
-  const paidAmount = parseFloat(paidInput?.value) || 0;
-  const pendingAmount = Math.max(0, grandTotal - paidAmount);
-
-  if (pendingEl) {
-    pendingEl.textContent = formatCurrency(pendingAmount);
-    pendingEl.className = pendingAmount > 0 ? 'fw-bold text-danger' : 'fw-bold text-success';
-  }
+  return grandTotal;
 }
 
-function setFullPaid() {
-  const subtotal = calculateSubtotal();
-  const discount = parseFloat(document.getElementById('posDiscount')?.value) || 0;
-  const grandTotal = Math.max(0, subtotal - discount);
-  const paidInput = document.getElementById('posPaidAmount');
-  if (paidInput) {
-    paidInput.value = grandTotal;
-    paidInput.dataset.autoFilled = 'false';
-  }
-  calculateTotals();
-}
+// Save Sale Handler
+function handleSaveSale(e) {
+  e.preventDefault();
 
-function handleCompleteSale(shouldPrint = false) {
-  if (currentCart.length === 0) {
-    showToast('Cannot complete an empty bill!', 'warning');
+  if (saleItemRows.length === 0) {
+    showToast('Please add at least one product to the sale.', 'warning');
     return;
   }
 
-  const subtotal = calculateSubtotal();
-  const discount = parseFloat(document.getElementById('posDiscount')?.value) || 0;
-  const grandTotal = Math.max(0, subtotal - discount);
-  const paidAmount = parseFloat(document.getElementById('posPaidAmount')?.value) || 0;
-  const paymentMode = document.getElementById('posPaymentMode')?.value || 'CASH';
-  const notes = document.getElementById('posNotes')?.value.trim() || '';
+  const custName = (document.getElementById('saleCustName')?.value || 'Counter Customer').trim();
+  const custMobile = (document.getElementById('saleCustMobile')?.value || '').trim();
+  const paymentStatus = document.getElementById('salePaymentStatus')?.value || 'Paid';
+  const paymentMode = document.getElementById('salePaymentMode')?.value || 'Cash';
+  const saleDate = document.getElementById('saleDate')?.value || new Date().toISOString().split('T')[0];
+  const notes = document.getElementById('saleNotes')?.value.trim() || '';
 
-  const custSelect = document.getElementById('posCustomerSelect');
-  const custId = custSelect?.value ? Number(custSelect.value) : null;
-  let custName = 'Counter Customer (Walk-in)';
-  let custMobile = '-';
-
-  if (custId) {
-    const cust = allCustomers.find(c => c.id === custId);
-    if (cust) {
-      custName = cust.customer_name;
-      custMobile = cust.mobile_number;
-    }
-  }
+  const grandTotal = calculateGrandTotal();
 
   const saleData = {
-    customer_id: custId,
+    date: saleDate,
     customer_name: custName,
     customer_mobile: custMobile,
-    items: currentCart.map(item => ({
-      product_id: item.product_id,
-      product_name: item.product_name,
-      quantity: item.quantity,
-      unit_price: item.unit_price,
-      total_price: item.total_price
+    items: saleItemRows.map(r => ({
+      product_id: r.product_id,
+      product_name: r.product_name,
+      quantity: r.quantity,
+      rate: r.rate,
+      amount: r.amount
     })),
-    subtotal_amount: subtotal,
-    discount_amount: discount,
-    grand_total: grandTotal,
-    paid_amount: paidAmount,
+    total_amount: grandTotal,
+    payment_status: paymentStatus,
     payment_mode: paymentMode,
     notes: notes
   };
 
-  const newSale = window.ajanaDataStore.recordSale(saleData);
-  showToast(`Bill ${newSale.invoice_number} created successfully! Stock updated.`, 'success');
+  const newSale = window.ajanaStore.saveSale(saleData);
 
-  // Reset Cart
-  currentCart = [];
-  document.getElementById('posNotes').value = '';
-  document.getElementById('posDiscount').value = 0;
-  document.getElementById('posCustomerSelect').value = '';
-  handleCustomerChange();
-  updateCartDisplay();
+  // Success Message as requested in instructions
+  showToast('Sale saved successfully! ✓', 'success');
 
-  // Reload products with latest stock
-  allProducts = window.ajanaDataStore.getProducts();
-  allCustomers = window.ajanaDataStore.getCustomers();
-  renderProductGrid();
-  populateCustomerSelect();
-  updateSidebarBadges();
+  // Open Receipt Print Confirmation Modal
+  openSaleSuccessModal(newSale);
 
-  if (shouldPrint) {
-    // Redirect to bill view with print modal
-    setTimeout(() => {
-      window.location.href = `billing.html?invoice=${newSale.invoice_number}&autoprint=1`;
-    }, 600);
+  // Reset form for fast next entry
+  resetSaleForm();
+}
+
+function resetSaleForm() {
+  document.getElementById('salesEntryForm').reset();
+  document.getElementById('saleDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('saleCustPendingBadge').innerHTML = '';
+  saleItemRows = [];
+  addItemRow(1);
+  populateCustomerDatalist();
+}
+
+function openSaleSuccessModal(sale) {
+  document.getElementById('succInvoiceNo').textContent = sale.invoice_no;
+  document.getElementById('succCustName').textContent = sale.customer_name;
+  document.getElementById('succAmount').textContent = formatRupee(sale.total_amount);
+  document.getElementById('succStatus').textContent = sale.payment_status;
+  document.getElementById('succStatus').className = sale.payment_status === 'Paid' ? 'badge bg-success' : 'badge bg-danger';
+
+  const modalEl = document.getElementById('saleSuccessModal');
+  if (modalEl) {
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    modal.show();
   }
 }

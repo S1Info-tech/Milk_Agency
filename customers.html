@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Ajana Milk Agency - Manage Customer Accounts, Subscriptions and Ledger Balances">
-  <title>Customers & Ledger - Ajana Milk Agency</title>
+  <meta name="description" content="AJANA MILK AGENCY - Customer Accounts & Complete Purchase History">
+  <title>Customers - AJANA MILK AGENCY</title>
   <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <!-- Bootstrap Icons -->
@@ -15,156 +15,124 @@
 <body>
 
   <div class="app-wrapper">
-    <!-- Desktop & Tablet Sidebar -->
+    <!-- Left Sidebar for Laptop / Desktop -->
     <aside class="app-sidebar">
       <div class="sidebar-header">
         <div class="sidebar-brand-icon">
           <i class="bi bi-droplet-fill"></i>
         </div>
-        <div class="sidebar-brand-text">
-          <span class="sidebar-brand-title">Ajana Milk Agency</span>
-          <span class="sidebar-brand-sub">Dairy Management</span>
+        <div>
+          <div class="sidebar-brand-title">AJANA</div>
+          <div class="sidebar-brand-sub">Milk Agency</div>
         </div>
       </div>
 
       <div class="sidebar-nav-container">
-        <div class="nav-section-title">Core Operations</div>
         <ul class="sidebar-nav">
           <li class="sidebar-nav-item">
             <a href="dashboard.html" class="sidebar-nav-link">
-              <i class="bi bi-grid-1x2-fill"></i>
+              <i class="bi bi-grid-fill"></i>
               <span>Dashboard</span>
             </a>
           </li>
           <li class="sidebar-nav-item">
             <a href="sales.html" class="sidebar-nav-link">
-              <i class="bi bi-cart-check-fill"></i>
-              <span>Fast Sales Entry</span>
-              <span class="badge bg-primary rounded-pill ms-auto" style="font-size: 0.65rem;">POS</span>
+              <i class="bi bi-plus-circle-fill text-primary"></i>
+              <span>Add Sale</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="records.html" class="sidebar-nav-link">
+              <i class="bi bi-journal-text"></i>
+              <span>Daily Records</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="customers.html" class="sidebar-nav-link active">
+              <i class="bi bi-people-fill"></i>
+              <span>Customers</span>
             </a>
           </li>
           <li class="sidebar-nav-item">
             <a href="stock.html" class="sidebar-nav-link">
-              <i class="bi bi-box-arrow-in-down"></i>
-              <span>Stock Inward</span>
-            </a>
-          </li>
-          <li class="sidebar-nav-item">
-            <a href="products.html" class="sidebar-nav-link">
-              <i class="bi bi-boxes"></i>
-              <span>Products Catalog</span>
-              <span class="low-stock-count-badge" style="display:none;">0</span>
-            </a>
-          </li>
-        </ul>
-
-        <div class="nav-section-title">Accounts & Records</div>
-        <ul class="sidebar-nav">
-          <li class="sidebar-nav-item">
-            <a href="customers.html" class="sidebar-nav-link active">
-              <i class="bi bi-people-fill"></i>
-              <span>Customers Ledger</span>
-            </a>
-          </li>
-          <li class="sidebar-nav-item">
-            <a href="billing.html" class="sidebar-nav-link">
-              <i class="bi bi-receipt-cutoff"></i>
-              <span>Customer Bills</span>
-            </a>
-          </li>
-          <li class="sidebar-nav-item">
-            <a href="payments.html" class="sidebar-nav-link">
-              <i class="bi bi-wallet2"></i>
-              <span>Payment Entries</span>
+              <i class="bi bi-box-seam-fill"></i>
+              <span>Stock</span>
             </a>
           </li>
           <li class="sidebar-nav-item">
             <a href="reports.html" class="sidebar-nav-link">
-              <i class="bi bi-graph-up-arrow"></i>
-              <span>Reports & Analytics</span>
+              <i class="bi bi-bar-chart-fill"></i>
+              <span>Reports</span>
             </a>
           </li>
         </ul>
       </div>
 
       <div class="sidebar-footer">
-        <div class="sidebar-user-card">
-          <div class="sidebar-user-avatar">AM</div>
-          <div class="sidebar-user-info">
-            <div class="sidebar-user-name">Ajana Milk Agency</div>
-            <div class="sidebar-user-role">Owner / Admin</div>
-          </div>
-          <button class="sidebar-logout-btn" title="Logout">
-            <i class="bi bi-box-arrow-right"></i>
-          </button>
-        </div>
+        <button class="btn btn-sm btn-outline-light w-100 text-start" onclick="resetDemoDataWithConfirm()">
+          <i class="bi bi-arrow-counterclockwise"></i> Reset Demo Data
+        </button>
       </div>
     </aside>
 
     <!-- Main Content Area -->
     <main class="app-main-content">
-      <!-- Sticky Topbar Header -->
+      <!-- Topbar Header -->
       <header class="app-topbar">
-        <div class="topbar-left">
-          <button class="sidebar-toggle-btn d-lg-none" id="sidebarToggleBtn" aria-label="Toggle Sidebar">
-            <i class="bi bi-list"></i>
-          </button>
-          <h1 class="topbar-page-title">Customer Accounts & Ledgers</h1>
+        <div>
+          <h4 class="fw-bold mb-0 text-dark">Customer Accounts</h4>
+          <span class="text-muted small">Manage customer purchase history & pending balances</span>
         </div>
 
-        <div class="topbar-right">
-          <button class="btn btn-primary" onclick="openAddCustomerModal()">
-            <i class="bi bi-person-plus-fill"></i> <span class="d-none d-sm-inline">Add Customer</span>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-primary btn-sm" onclick="openAddCustomerModal()">
+            <i class="bi bi-person-plus-fill"></i> + Add Customer
           </button>
         </div>
       </header>
 
-      <!-- Page Body Container -->
+      <!-- Page Container -->
       <div class="page-container">
 
-        <!-- Metrics & Filter Bar -->
+        <!-- Search & Filter Bar -->
         <div class="agency-card mb-4">
           <div class="agency-card-body p-3">
-            <div class="row g-3 align-items-center">
-              <div class="col-12 col-md-5">
+            <div class="row g-3 align-items-center justify-content-between">
+              <div class="col-12 col-md-6">
                 <div class="input-group">
-                  <span class="input-group-text"><i class="bi bi-search"></i></span>
-                  <input type="text" id="searchCustomerInput" class="form-control" placeholder="Search customer name, mobile, address...">
+                  <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                  <input type="text" class="form-control" id="searchCustomerInput" placeholder="Search customer name or mobile number...">
                 </div>
               </div>
 
               <div class="col-6 col-md-3">
-                <select id="filterCustomerType" class="form-select">
-                  <option value="ALL">All Customer Types</option>
-                  <option value="DAILY_RETAIL">Daily Retail</option>
-                  <option value="MONTHLY_SUBSCRIPTION">Monthly Subscription</option>
-                  <option value="HOTEL_RESTAURANT">Hotel / Restaurant</option>
-                  <option value="WHOLESALE_DEALER">Wholesale Dealer</option>
+                <select class="form-select" id="filterPendingStatus">
+                  <option value="ALL">All Customers</option>
+                  <option value="PENDING_ONLY">Only With Pending Due</option>
+                  <option value="CLEAR_ONLY">Zero Balance (Clear)</option>
                 </select>
               </div>
 
-              <div class="col-6 col-md-4 text-md-end d-flex gap-2 justify-content-end align-items-center">
-                <span class="badge bg-light text-dark border px-2.5 py-2" id="totalCustomersBadge">0 Accounts</span>
-                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-2 fw-bold" id="totalCustomerPendingBadge">Due: ₹0.00</span>
+              <div class="col-6 col-md-3 text-end">
+                <span class="badge bg-light text-dark border px-2.5 py-2" id="custTotalCount">0 Customers</span>
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-2 fw-bold" id="custTotalPending">₹ 0</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Desktop Table -->
+        <!-- Customers Desktop Table -->
         <div class="agency-card d-none d-md-block">
           <div class="agency-card-body p-0">
-            <div class="agency-table-wrapper">
+            <div class="table-responsive">
               <table class="agency-table">
                 <thead>
                   <tr>
-                    <th>Customer ID</th>
                     <th>Customer Name & Mobile</th>
-                    <th>Type</th>
                     <th>Address / Route</th>
-                    <th>Opening Balance</th>
-                    <th>Current Due</th>
-                    <th style="min-width: 220px;">Actions</th>
+                    <th>Total Purchases</th>
+                    <th>Pending Due</th>
+                    <th style="min-width: 200px;">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="customersTableBody">
@@ -175,7 +143,7 @@
           </div>
         </div>
 
-        <!-- Mobile Card View -->
+        <!-- Customers Mobile Cards -->
         <div class="d-md-none" id="customersMobileContainer">
           <!-- Rendered dynamically -->
         </div>
@@ -184,58 +152,107 @@
     </main>
   </div>
 
-  <!-- Add / Edit Customer Modal -->
-  <div class="modal fade" id="customerModal" tabindex="-1" aria-hidden="true">
+  <!-- Customer History Modal (With Last 7 Days & This Month Filter) -->
+  <div class="modal fade" id="customerHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header bg-primary text-white">
+          <div>
+            <h5 class="modal-title fw-bold" id="histCustName">Customer History</h5>
+            <small class="text-white-50" id="histCustMobile">Mobile: -</small>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body p-3 p-md-4">
+          <!-- Filter Buttons inside Customer History -->
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="btn btn-sm btn-outline-secondary hist-filter-btn active" data-filter="ALL"
+              onclick="openCustomerHistoryModal(activeCustomerHistoryId, 'ALL')">
+              All Purchases
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary hist-filter-btn" data-filter="LAST_7_DAYS"
+              onclick="openCustomerHistoryModal(activeCustomerHistoryId, 'LAST_7_DAYS')">
+              View Last 7 Days
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary hist-filter-btn" data-filter="THIS_MONTH"
+              onclick="openCustomerHistoryModal(activeCustomerHistoryId, 'THIS_MONTH')">
+              View This Month
+            </button>
+          </div>
+
+          <!-- Summary Balance Cards -->
+          <div class="row g-2 mb-3">
+            <div class="col-4">
+              <div class="p-2.5 bg-light border rounded-3 text-center">
+                <span class="text-muted small d-block">Total Purchase</span>
+                <strong class="text-dark fs-6" id="histTotalPurchase">₹ 0</strong>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2.5 bg-light border rounded-3 text-center">
+                <span class="text-muted small d-block">Total Paid</span>
+                <strong class="text-success fs-6" id="histTotalPaid">₹ 0</strong>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2.5 bg-danger-subtle border border-danger-subtle rounded-3 text-center">
+                <span class="text-danger small d-block fw-bold">Total Pending</span>
+                <strong class="text-danger fs-6" id="histTotalPending">₹ 0</strong>
+              </div>
+            </div>
+          </div>
+
+          <h6 class="fw-bold text-dark mb-2"><i class="bi bi-list-check"></i> Purchase Entries:</h6>
+          <div id="histPurchasesList" style="max-height: 280px; overflow-y: auto;">
+            <!-- Purchase rows rendered dynamically -->
+          </div>
+        </div>
+
+        <div class="modal-footer bg-light d-flex justify-content-between">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-success" id="histCollectPayBtn">
+            <i class="bi bi-cash-stack"></i> Collect Payment
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Customer Modal -->
+  <div class="modal fade" id="addCustomerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content border-0 shadow-lg">
         <div class="modal-header bg-light">
-          <h5 class="modal-title fw-bold" id="customerModalTitle">Add Customer Account</h5>
+          <h5 class="modal-title fw-bold"><i class="bi bi-person-plus text-primary"></i> Add New Customer</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-        <form id="customerForm">
+        <form id="addCustomerForm">
           <div class="modal-body p-3 p-sm-4">
-            <input type="hidden" id="custId">
-
             <div class="mb-3">
-              <label for="custName" class="form-label">Full Customer / Hotel Name <span class="text-danger">*</span></label>
-              <input type="text" class="form-control" id="custName" placeholder="e.g. Suresh Patel or Hotel Raj Classic" required>
-            </div>
-
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label for="custMobile" class="form-label">Mobile Number <span class="text-danger">*</span></label>
-                <input type="tel" class="form-control" id="custMobile" placeholder="e.g. 9822011223" required>
-              </div>
-              <div class="col-6">
-                <label for="custType" class="form-label">Customer Type</label>
-                <select class="form-select" id="custType">
-                  <option value="MONTHLY_SUBSCRIPTION">Monthly Subscription</option>
-                  <option value="HOTEL_RESTAURANT">Hotel / Restaurant</option>
-                  <option value="WHOLESALE_DEALER">Wholesale Dealer</option>
-                  <option value="DAILY_RETAIL">Daily Retail Walk-in</option>
-                </select>
-              </div>
+              <label for="newCustName" class="form-label fw-bold">Customer Full Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="newCustName" placeholder="e.g. Ramesh Patil" required>
             </div>
 
             <div class="mb-3">
-              <label for="custEmail" class="form-label">Email Address (Optional)</label>
-              <input type="email" class="form-control" id="custEmail" placeholder="e.g. customer@gmail.com">
+              <label for="newCustMobile" class="form-label fw-bold">Mobile Number <span class="text-danger">*</span></label>
+              <input type="tel" class="form-control" id="newCustMobile" placeholder="e.g. 9822011223" required>
             </div>
 
             <div class="mb-3">
-              <label for="custAddress" class="form-label">Delivery Address / Flat / Shop No.</label>
-              <textarea class="form-control" id="custAddress" rows="2" placeholder="e.g. Flat 402, Shanti Heights, Station Road"></textarea>
+              <label for="newCustAddress" class="form-label">Delivery Address / Flat No.</label>
+              <input type="text" class="form-control" id="newCustAddress" placeholder="e.g. Flat 402, Shanti Heights, Station Road">
             </div>
 
             <div class="mb-2">
-              <label for="custOpeningBalance" class="form-label">Opening Balance / Old Due (₹)</label>
-              <input type="number" step="0.01" class="form-control" id="custOpeningBalance" placeholder="0.00" value="0.00">
-              <small class="text-muted">Enter any previous pending balance from old ledger book.</small>
+              <label for="newCustOpeningBalance" class="form-label">Opening Pending Balance (₹)</label>
+              <input type="number" step="1" class="form-control" id="newCustOpeningBalance" placeholder="0" value="0">
+              <small class="text-muted">Enter any previous pending balance from notebook.</small>
             </div>
           </div>
           <div class="modal-footer bg-light">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-primary px-4">
+            <button type="submit" class="btn btn-primary">
               <i class="bi bi-save"></i> Save Customer
             </button>
           </div>
@@ -244,112 +261,47 @@
     </div>
   </div>
 
-  <!-- Customer Ledger & Transaction History Modal -->
-  <div class="modal fade" id="customerLedgerModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content border-0 shadow-lg">
-        <div class="modal-header bg-primary text-white">
-          <div>
-            <h5 class="modal-title fw-bold" id="ledgerCustomerName">Customer Ledger</h5>
-            <small class="text-white-50" id="ledgerCustomerMobile">Mobile: -</small>
-          </div>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body p-3 p-sm-4">
-          <!-- Balance Summary Callout -->
-          <div class="d-flex justify-content-between align-items-center p-3 bg-light border rounded mb-3">
-            <div>
-              <span class="text-muted small d-block">Current Pending Due Balance:</span>
-              <div id="ledgerPendingBalance" class="fs-5 fw-bold text-danger">₹0.00</div>
-            </div>
-            <button class="btn btn-success btn-sm" id="ledgerCollectPayBtn">
-              <i class="bi bi-cash-stack"></i> Collect Payment Now
-            </button>
-          </div>
-
-          <h6 class="fw-bold mb-2 text-dark"><i class="bi bi-clock-history"></i> Account Transaction History (Invoices & Payments)</h6>
-          <div class="agency-table-wrapper" style="max-height: 320px; overflow-y: auto;">
-            <table class="agency-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Type</th>
-                  <th>Reference #</th>
-                  <th>Details</th>
-                  <th>Billed (Dr)</th>
-                  <th>Paid (Cr)</th>
-                </tr>
-              </thead>
-              <tbody id="customerLedgerTableBody">
-                <!-- Rendered dynamically -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div class="modal-footer bg-light">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Quick Collect Payment Modal -->
-  <div class="modal fade" id="quickPaymentModal" tabindex="-1" aria-hidden="true">
+  <!-- Collect Payment Modal -->
+  <div class="modal fade" id="collectPaymentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content border-0 shadow-lg">
         <div class="modal-header bg-success text-white">
-          <h5 class="modal-title fw-bold"><i class="bi bi-cash-coin"></i> Record Customer Payment</h5>
+          <h5 class="modal-title fw-bold"><i class="bi bi-cash-stack"></i> Collect Customer Payment</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-        <form id="quickPaymentForm">
+        <form id="collectPaymentForm">
           <div class="modal-body p-3 p-sm-4">
-            <input type="hidden" id="payCustId">
+            <input type="hidden" id="payCustomerId">
+
+            <div class="p-3 bg-light border rounded-3 d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <span class="text-muted small d-block">Customer:</span>
+                <strong class="fs-6 text-dark" id="payCustName">Customer Name</strong>
+              </div>
+              <div class="text-end">
+                <span class="text-muted small d-block">Current Pending:</span>
+                <strong class="fs-6 text-danger" id="payCustDue">₹ 0</strong>
+              </div>
+            </div>
 
             <div class="mb-3">
-              <label class="form-label text-muted">Customer Name</label>
-              <input type="text" class="form-control" id="payCustName" readonly>
-            </div>
-
-            <div class="p-2 bg-light border rounded d-flex justify-content-between align-items-center mb-3">
-              <span class="text-muted small">Total Pending Due:</span>
-              <span class="fw-bold text-danger fs-6" id="payCurrentPending">₹0.00</span>
-            </div>
-
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label for="payAmount" class="form-label">Collected Amount (₹) <span class="text-danger">*</span></label>
-                <input type="number" step="0.01" min="1" class="form-control" id="payAmount" required>
-              </div>
-              <div class="col-6">
-                <label for="payMethod" class="form-label">Payment Mode</label>
-                <select class="form-select" id="payMethod">
-                  <option value="CASH">Cash</option>
-                  <option value="UPI">UPI (GPay / PhonePe)</option>
-                  <option value="BANK_TRANSFER">Bank Transfer / NEFT</option>
-                  <option value="CHEQUE">Cheque</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label for="payDate" class="form-label">Payment Date</label>
-                <input type="date" class="form-control" id="payDate" required>
-              </div>
-              <div class="col-6">
-                <label for="payRef" class="form-label">Transaction Ref / Note</label>
-                <input type="text" class="form-control" id="payRef" placeholder="e.g. UPI Ref / Cash receipt">
-              </div>
+              <label for="payAmountInput" class="form-label fw-bold">Amount Paid (₹) <span class="text-danger">*</span></label>
+              <input type="number" step="0.5" min="1" class="form-control form-control-lg fs-5 fw-bold text-success" id="payAmountInput" placeholder="500" required>
             </div>
 
             <div class="mb-2">
-              <input type="text" class="form-control form-control-sm" id="payNotes" placeholder="Optional payment remarks">
+              <label for="payModeInput" class="form-label fw-bold">Payment Method</label>
+              <select class="form-select" id="payModeInput">
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI (GPay / PhonePe)</option>
+                <option value="Bank Transfer">Bank Transfer / NEFT</option>
+              </select>
             </div>
           </div>
           <div class="modal-footer bg-light">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-success px-4">
-              <i class="bi bi-check-circle"></i> Save Payment
+            <button type="submit" class="btn btn-success">
+              <i class="bi bi-check-circle"></i> Save Payment & Clear Due
             </button>
           </div>
         </form>
@@ -362,20 +314,20 @@
     <ul class="mobile-nav-list">
       <li class="mobile-nav-item">
         <a href="dashboard.html" class="mobile-nav-link">
-          <i class="bi bi-grid-1x2-fill"></i>
+          <i class="bi bi-grid-fill"></i>
           <span>Home</span>
         </a>
       </li>
       <li class="mobile-nav-item">
         <a href="sales.html" class="mobile-nav-link">
-          <i class="bi bi-cart-check-fill"></i>
-          <span>POS Sale</span>
+          <i class="bi bi-plus-circle-fill"></i>
+          <span>Sales</span>
         </a>
       </li>
       <li class="mobile-nav-item">
-        <a href="stock.html" class="mobile-nav-link">
-          <i class="bi bi-box-arrow-in-down"></i>
-          <span>Stock</span>
+        <a href="records.html" class="mobile-nav-link">
+          <i class="bi bi-journal-text"></i>
+          <span>Records</span>
         </a>
       </li>
       <li class="mobile-nav-item">
@@ -385,8 +337,14 @@
         </a>
       </li>
       <li class="mobile-nav-item">
+        <a href="stock.html" class="mobile-nav-link">
+          <i class="bi bi-box-seam-fill"></i>
+          <span>Stock</span>
+        </a>
+      </li>
+      <li class="mobile-nav-item">
         <a href="reports.html" class="mobile-nav-link">
-          <i class="bi bi-graph-up"></i>
+          <i class="bi bi-bar-chart-fill"></i>
           <span>Reports</span>
         </a>
       </li>
@@ -395,8 +353,7 @@
 
   <!-- Bootstrap 5 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <!-- Application JS Modules -->
-  <script src="js/data-store.js"></script>
+  <!-- Application JS -->
   <script src="js/app.js"></script>
   <script src="js/customers.js"></script>
 </body>

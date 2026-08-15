@@ -1,61 +1,67 @@
 /**
- * AJANA MILK AGENCY MANAGEMENT SYSTEM
- * Customers Management & Ledger Controller
+ * AJANA MILK AGENCY - CUSTOMERS & CUSTOMER HISTORY CONTROLLER
+ * Full purchase history, date filters, pending tracking & quick payment collection
  */
 
-let currentCustomersList = [];
-let editingCustomerId = null;
+let activeCustomerHistoryId = null;
+let activeHistoryDateFilter = 'ALL';
 
 document.addEventListener('DOMContentLoaded', () => {
-  loadCustomers();
-  initCustomerListeners();
+  initCustomersPage();
 });
 
-function initCustomerListeners() {
+function initCustomersPage() {
+  loadCustomersList();
+
   const searchInput = document.getElementById('searchCustomerInput');
   if (searchInput) {
-    searchInput.addEventListener('input', applyCustomerFilters);
+    searchInput.addEventListener('input', loadCustomersList);
   }
 
-  const typeFilter = document.getElementById('filterCustomerType');
-  if (typeFilter) {
-    typeFilter.addEventListener('change', applyCustomerFilters);
+  const filterSelect = document.getElementById('filterPendingStatus');
+  if (filterSelect) {
+    filterSelect.addEventListener('change', loadCustomersList);
   }
 
-  const form = document.getElementById('customerForm');
-  if (form) {
-    form.addEventListener('submit', handleSaveCustomer);
+  const custForm = document.getElementById('addCustomerForm');
+  if (custForm) {
+    custForm.addEventListener('submit', handleSaveNewCustomer);
   }
 
-  const paymentForm = document.getElementById('quickPaymentForm');
-  if (paymentForm) {
-    paymentForm.addEventListener('submit', handleQuickPaymentSubmit);
+  const payForm = document.getElementById('collectPaymentForm');
+  if (payForm) {
+    payForm.addEventListener('submit', handleSaveCustomerPayment);
   }
 }
 
-function loadCustomers() {
-  currentCustomersList = window.ajanaDataStore.getCustomers();
-  applyCustomerFilters();
-}
-
-function applyCustomerFilters() {
+function loadCustomersList() {
   const search = (document.getElementById('searchCustomerInput')?.value || '').toLowerCase().trim();
-  const selectedType = document.getElementById('filterCustomerType')?.value || 'ALL';
+  const filterPending = document.getElementById('filterPendingStatus')?.value || 'ALL';
 
-  const filtered = currentCustomersList.filter(cust => {
-    const matchSearch =
-      cust.customer_name.toLowerCase().includes(search) ||
-      cust.mobile_number.toLowerCase().includes(search) ||
-      cust.customer_code.toLowerCase().includes(search) ||
-      (cust.address && cust.address.toLowerCase().includes(search));
+  const customers = window.ajanaStore.getCustomers();
+  const allSales = window.ajanaStore.getSales();
 
-    const matchType = selectedType === 'ALL' || cust.customer_type === selectedType;
+  // Attach dynamic total purchases to each customer
+  const enrichedCustomers = customers.map(c => {
+    const custSales = allSales.filter(s => s.customer_id === c.id);
+    const totalPurchases = custSales.reduce((sum, s) => sum + Number(s.total_amount || 0), 0);
+    return {
+      ...c,
+      total_purchases: totalPurchases
+    };
+  });
 
-    return matchSearch && matchType;
+  const filtered = enrichedCustomers.filter(c => {
+    const matchSearch = c.name.toLowerCase().includes(search) || c.mobile.includes(search);
+    const matchPending = filterPending === 'ALL'
+      || (filterPending === 'PENDING_ONLY' && c.pending_amount > 0)
+      || (filterPending === 'CLEAR_ONLY' && c.pending_amount === 0);
+
+    return matchSearch && matchPending;
   });
 
   renderCustomersTable(filtered);
-  updateCustomerMetrics(filtered);
+  updateCustomerHeaderMetrics(enrichedCustomers);
 }
 
 function renderCustomersTable(customers) {
@@ -66,13 +72,15 @@ function renderCustomersTable(customers) {
   if (customers.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="7" class="text-center py-5 text-muted">
-          <i class="bi bi-person-x fs-2 d-block mb-2"></i>
-          No customers found matching your criteria.
+        <td colspan="6" class="text-center py-5 text-muted">
+          <i class="bi bi-people fs-2 d-block mb-2 text-light"></i>
+          No customers found matching your search.
         </td>
       </tr>
     `;
-    if (mobileContainer) mobileContainer.innerHTML = `<div class="text-center py-4 text-muted">No customers found.</div>`;
+    if (mobileContainer) {
+      mobileContainer.innerHTML = `<div class="text-center py-5 text-muted">No customers found.</div>`;
+    }
     return;
   }
 
@@ -80,38 +88,32 @@ function renderCustomersTable(customers) {
   let mobileHtml = '';
 
   customers.forEach(cust => {
-    const pending = Number(cust.current_pending_amount || 0);
-    let pendingBadge = `<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">₹0.00 (Clear)</span>`;
-    if (pending > 0) {
-      pendingBadge = `<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 fw-bold">${formatCurrency(pending)}</span>`;
-    }
+    const pending = Number(cust.pending_amount || 0);
+    const pendingBadge = pending > 0
+      ? `<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1.5 fw-bold fs-6">${formatRupee(pending)}</span>`
+      : `<span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1.5 fw-semibold">₹ 0 (Clear)</span>`;
 
-    // Table Row (Desktop)
+    // Desktop Row
     tableHtml += `
-      <tr>
-        <td class="fw-semibold text-primary">${cust.customer_code}</td>
+      <tr style="cursor: pointer;" onclick="openCustomerHistoryModal(${cust.id})">
         <td>
-          <div class="fw-bold text-dark">${cust.customer_name}</div>
-          <small class="text-muted"><i class="bi bi-telephone"></i> ${cust.mobile_number}</small>
+          <div class="fw-bold text-dark fs-6">${cust.name}</div>
+          <small class="text-muted"><i class="bi bi-telephone"></i> ${cust.mobile}</small>
         </td>
-        <td><span class="badge bg-light text-dark border">${formatCustomerType(cust.customer_type)}</span></td>
-        <td class="text-truncate" style="max-width: 180px;" title="${cust.address || '-'}">
+        <td>
           <small class="text-secondary">${cust.address || '-'}</small>
         </td>
-        <td>${formatCurrency(cust.opening_balance)}</td>
+        <td class="fw-bold text-dark">${formatRupee(cust.total_purchases)}</td>
         <td>${pendingBadge}</td>
-        <td>
+        <td onclick="event.stopPropagation();">
           <div class="btn-group btn-group-sm">
-            <button class="btn btn-outline-primary btn-sm" onclick="viewCustomerLedger(${cust.id})" title="View Details & Ledger">
-              <i class="bi bi-file-earmark-text"></i> Ledger
+            <button class="btn btn-primary btn-sm" onclick="openCustomerHistoryModal(${cust.id})">
+              <i class="bi bi-clock-history"></i> History
             </button>
-            <button class="btn btn-outline-success btn-sm" onclick="openQuickPaymentModal(${cust.id})" title="Collect Payment">
-              <i class="bi bi-cash-stack"></i> Pay
+            <button class="btn btn-outline-success btn-sm" onclick="openCollectPaymentModal(${cust.id}, '${cust.name}', ${pending})">
+              <i class="bi bi-cash-stack"></i> Collect
             </button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="openEditCustomerModal(${cust.id})" title="Edit">
-              <i class="bi bi-pencil"></i>
-            </button>
-            <button class="btn btn-outline-danger btn-sm" onclick="confirmDeleteCustomer(${cust.id}, '${cust.customer_name}')" title="Delete">
+            <button class="btn btn-outline-danger btn-sm" onclick="confirmDeleteCustomer(${cust.id}, '${cust.name}')">
               <i class="bi bi-trash"></i>
             </button>
           </div>
@@ -119,29 +121,28 @@ function renderCustomersTable(customers) {
       </tr>
     `;
 
-    // Card View (Mobile)
+    // Mobile Card
     mobileHtml += `
-      <div class="card agency-card mb-3">
+      <div class="card agency-card mb-2.5" onclick="openCustomerHistoryModal(${cust.id})" style="cursor: pointer;">
         <div class="card-body p-3">
           <div class="d-flex justify-content-between align-items-start mb-1">
             <div>
-              <span class="badge bg-light text-secondary border small">${cust.customer_code}</span>
-              <h6 class="fw-bold mb-0 mt-1">${cust.customer_name}</h6>
-              <span class="text-muted small"><i class="bi bi-telephone"></i> ${cust.mobile_number}</span>
+              <div class="fw-bold text-dark fs-6">${cust.name}</div>
+              <small class="text-muted"><i class="bi bi-telephone"></i> ${cust.mobile}</small>
             </div>
             <div>${pendingBadge}</div>
           </div>
-          <div class="text-muted small mb-2">${formatCustomerType(cust.customer_type)} • ${cust.address || 'No address'}</div>
-          <div class="d-flex gap-1 justify-content-end mt-2 pt-2 border-top">
-            <button class="btn btn-sm btn-outline-primary flex-grow-1" onclick="viewCustomerLedger(${cust.id})">
-              <i class="bi bi-file-earmark-text"></i> Ledger
-            </button>
-            <button class="btn btn-sm btn-success flex-grow-1" onclick="openQuickPaymentModal(${cust.id})">
-              <i class="bi bi-cash-stack"></i> Collect
-            </button>
-            <button class="btn btn-sm btn-outline-secondary" onclick="openEditCustomerModal(${cust.id})">
-              <i class="bi bi-pencil"></i>
-            </button>
+          <small class="text-secondary d-block my-1">${cust.address || 'No address'}</small>
+          <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top" onclick="event.stopPropagation();">
+            <span class="text-muted small">Total Buy: <strong>${formatRupee(cust.total_purchases)}</strong></span>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-primary" onclick="openCustomerHistoryModal(${cust.id})">
+                <i class="bi bi-clock-history"></i> History
+              </button>
+              <button class="btn btn-sm btn-success" onclick="openCollectPaymentModal(${cust.id}, '${cust.name}', ${pending})">
+                <i class="bi bi-cash"></i> Pay
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -152,212 +153,172 @@ function renderCustomersTable(customers) {
   if (mobileContainer) mobileContainer.innerHTML = mobileHtml;
 }
 
-function updateCustomerMetrics(customers) {
-  const countEl = document.getElementById('totalCustomersBadge');
-  const pendingEl = document.getElementById('totalCustomerPendingBadge');
+function updateCustomerHeaderMetrics(customers) {
+  const totalCountEl = document.getElementById('custTotalCount');
+  const totalPendingEl = document.getElementById('custTotalPending');
 
-  if (countEl) countEl.textContent = `${customers.length} Accounts`;
-  if (pendingEl) {
-    const totalPending = customers.reduce((sum, c) => sum + Number(c.current_pending_amount || 0), 0);
-    pendingEl.textContent = formatCurrency(totalPending);
+  const sumPending = customers.reduce((sum, c) => sum + Number(c.pending_amount || 0), 0);
+
+  if (totalCountEl) totalCountEl.textContent = `${customers.length} Customers`;
+  if (totalPendingEl) totalPendingEl.textContent = formatRupee(sumPending);
+}
+
+// Open Customer History Modal (with Last 7 Days & This Month filters)
+function openCustomerHistoryModal(customerId, dateFilter = 'ALL') {
+  activeCustomerHistoryId = customerId;
+  activeHistoryDateFilter = dateFilter;
+
+  const cust = window.ajanaStore.getCustomerById(customerId);
+  if (!cust) return;
+
+  document.getElementById('histCustName').textContent = cust.name;
+  document.getElementById('histCustMobile').textContent = `Mobile: ${cust.mobile} | Address: ${cust.address || 'Local'}`;
+
+  // Highlight active filter pill
+  document.querySelectorAll('.hist-filter-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-filter') === dateFilter);
+  });
+
+  const historyData = window.ajanaStore.getCustomerHistory(customerId, dateFilter);
+
+  // Update Summary Counters
+  document.getElementById('histTotalPurchase').textContent = formatRupee(historyData.totalPurchase);
+  document.getElementById('histTotalPaid').textContent = formatRupee(historyData.totalPaid);
+  document.getElementById('histTotalPending').textContent = formatRupee(cust.pending_amount);
+
+  // Render Purchases List
+  const listContainer = document.getElementById('histPurchasesList');
+  if (historyData.sales.length === 0) {
+    listContainer.innerHTML = `<div class="text-center py-4 text-muted">No purchases found for this customer in this period.</div>`;
+  } else {
+    let html = '<div class="list-group list-group-flush">';
+    historyData.sales.forEach(sale => {
+      const isPaid = sale.payment_status === 'Paid';
+      const statusBadge = isPaid
+        ? `<span class="badge bg-success">Paid</span>`
+        : `<span class="badge bg-danger">Pending</span>`;
+
+      const itemsList = Array.isArray(sale.items)
+        ? sale.items.map(i => `${i.product_name} × ${i.quantity}`).join(', ')
+        : 'Milk';
+
+      html += `
+        <div class="list-group-item px-0 py-2.5">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-bold text-dark">${formatDateDisplay(sale.date)} <small class="text-muted fw-normal">(${sale.time || ''})</small></span>
+            <div class="d-flex align-items-center gap-2">
+              <span class="fw-bold fs-6 text-dark">${formatRupee(sale.total_amount)}</span>
+              ${statusBadge}
+            </div>
+          </div>
+          <div class="small text-secondary">${itemsList}</div>
+        </div>
+      `;
+    });
+    html += '</div>';
+    listContainer.innerHTML = html;
+  }
+
+  // Set up Quick Pay Trigger inside History Modal
+  const payBtn = document.getElementById('histCollectPayBtn');
+  if (payBtn) {
+    payBtn.onclick = () => {
+      const histModal = bootstrap.Modal.getInstance(document.getElementById('customerHistoryModal'));
+      if (histModal) histModal.hide();
+      openCollectPaymentModal(cust.id, cust.name, cust.pending_amount);
+    };
+  }
+
+  const modalEl = document.getElementById('customerHistoryModal');
+  if (modalEl) {
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    modal.show();
   }
 }
 
-function formatCustomerType(type) {
-  if (!type) return 'Daily Retail';
-  return type.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-}
-
-// Add/Edit Customer Modals
+// Add New Customer Modal Handler
 function openAddCustomerModal() {
-  editingCustomerId = null;
-  document.getElementById('customerModalTitle').textContent = 'Add New Customer Account';
-  document.getElementById('customerForm').reset();
-  document.getElementById('custId').value = '';
-
-  const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('customerModal'));
-  modal.show();
+  document.getElementById('addCustomerForm').reset();
+  const modalEl = document.getElementById('addCustomerModal');
+  if (modalEl) {
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    modal.show();
+  }
 }
 
-function openEditCustomerModal(id) {
-  const cust = window.ajanaDataStore.getCustomerById(id);
-  if (!cust) return;
-
-  editingCustomerId = id;
-  document.getElementById('customerModalTitle').textContent = 'Edit Customer Details';
-  document.getElementById('custId').value = cust.id;
-  document.getElementById('custName').value = cust.customer_name;
-  document.getElementById('custMobile').value = cust.mobile_number;
-  document.getElementById('custEmail').value = cust.email || '';
-  document.getElementById('custType').value = cust.customer_type;
-  document.getElementById('custAddress').value = cust.address || '';
-  document.getElementById('custOpeningBalance').value = cust.opening_balance || 0;
-
-  const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('customerModal'));
-  modal.show();
-}
-
-function handleSaveCustomer(e) {
+function handleSaveNewCustomer(e) {
   e.preventDefault();
 
-  const id = document.getElementById('custId').value;
-  const custData = {
-    id: id ? Number(id) : null,
-    customer_name: document.getElementById('custName').value.trim(),
-    mobile_number: document.getElementById('custMobile').value.trim(),
-    email: document.getElementById('custEmail').value.trim(),
-    customer_type: document.getElementById('custType').value,
-    address: document.getElementById('custAddress').value.trim(),
-    opening_balance: parseFloat(document.getElementById('custOpeningBalance').value) || 0
-  };
+  const name = document.getElementById('newCustName').value.trim();
+  const mobile = document.getElementById('newCustMobile').value.trim();
+  const address = document.getElementById('newCustAddress').value.trim();
+  const openingBalance = parseFloat(document.getElementById('newCustOpeningBalance').value) || 0;
 
-  if (!custData.customer_name || !custData.mobile_number) {
-    showToast('Customer name and valid mobile number are required', 'warning');
+  if (!name || !mobile) {
+    showToast('Please enter customer name and mobile number', 'warning');
     return;
   }
 
-  window.ajanaDataStore.saveCustomer(custData);
-  showToast(id ? 'Customer details updated' : 'New customer registered successfully', 'success');
+  window.ajanaStore.saveCustomer({
+    name,
+    mobile,
+    address,
+    pending_amount: openingBalance
+  });
 
-  const modal = bootstrap.Modal.getInstance(document.getElementById('customerModal'));
-  if (modal) modal.hide();
+  // Success Message
+  showToast('Customer added successfully! ✓', 'success');
 
-  loadCustomers();
+  const modalEl = document.getElementById('addCustomerModal');
+  if (modalEl) {
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+  }
+
+  loadCustomersList();
+}
+
+// Collect Payment Modal Handler
+function openCollectPaymentModal(customerId, name, pending) {
+  document.getElementById('payCustomerId').value = customerId;
+  document.getElementById('payCustName').textContent = name;
+  document.getElementById('payCustDue').textContent = formatRupee(pending);
+  document.getElementById('payAmountInput').value = pending > 0 ? pending : '';
+
+  const modalEl = document.getElementById('collectPaymentModal');
+  if (modalEl) {
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    modal.show();
+  }
+}
+
+function handleSaveCustomerPayment(e) {
+  e.preventDefault();
+
+  const custId = document.getElementById('payCustomerId').value;
+  const amount = parseFloat(document.getElementById('payAmountInput').value) || 0;
+
+  if (!custId || amount <= 0) {
+    showToast('Please enter a valid payment amount', 'warning');
+    return;
+  }
+
+  window.ajanaStore.collectCustomerPayment(custId, amount);
+  showToast('Payment collected successfully! ✓', 'success');
+
+  const modalEl = document.getElementById('collectPaymentModal');
+  if (modalEl) {
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+  }
+
+  loadCustomersList();
 }
 
 function confirmDeleteCustomer(id, name) {
   if (confirm(`Are you sure you want to delete customer "${name}"?`)) {
-    window.ajanaDataStore.deleteCustomer(id);
-    showToast(`Customer "${name}" removed`, 'info');
-    loadCustomers();
+    window.ajanaStore.deleteCustomer(id);
+    showToast('Customer deleted successfully! ✓', 'info');
+    loadCustomersList();
   }
-}
-
-// View Customer Ledger History (Sales Bills & Payment Receipts)
-function viewCustomerLedger(customerId) {
-  const cust = window.ajanaDataStore.getCustomerById(customerId);
-  if (!cust) return;
-
-  document.getElementById('ledgerCustomerName').textContent = cust.customer_name;
-  document.getElementById('ledgerCustomerMobile').textContent = `Mobile: ${cust.mobile_number} | Type: ${formatCustomerType(cust.customer_type)}`;
-  document.getElementById('ledgerPendingBalance').textContent = formatCurrency(cust.current_pending_amount);
-  document.getElementById('ledgerPendingBalance').className = cust.current_pending_amount > 0 ? 'fs-5 fw-bold text-danger' : 'fs-5 fw-bold text-success';
-
-  const allSales = window.ajanaDataStore.getSales().filter(s => s.customer_id === customerId);
-  const allPayments = window.ajanaDataStore.getPayments().filter(p => p.customer_id === customerId);
-
-  // Combine into unified chronological ledger statement
-  const statement = [];
-
-  allSales.forEach(s => {
-    statement.push({
-      date: s.sale_date,
-      type: 'INVOICE',
-      ref: s.invoice_number,
-      description: `Milk Sale (${s.items ? s.items.length : 1} items)`,
-      debit: Number(s.grand_total),
-      credit: 0,
-      status: s.payment_status
-    });
-  });
-
-  allPayments.forEach(p => {
-    statement.push({
-      date: p.payment_date,
-      type: 'PAYMENT',
-      ref: p.payment_number,
-      description: `Payment Received via ${p.payment_method} (${p.transaction_reference || 'Counter'})`,
-      debit: 0,
-      credit: Number(p.amount_paid),
-      status: 'RECEIVED'
-    });
-  });
-
-  statement.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-  const tbody = document.getElementById('customerLedgerTableBody');
-  if (statement.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">No transactions found for this customer yet.</td></tr>`;
-  } else {
-    let html = '';
-    statement.forEach(entry => {
-      const isInvoice = entry.type === 'INVOICE';
-      html += `
-        <tr>
-          <td>${formatDate(entry.date)}</td>
-          <td><span class="badge ${isInvoice ? 'bg-primary' : 'bg-success'}">${entry.type}</span></td>
-          <td class="fw-semibold">${entry.ref}</td>
-          <td><small class="text-secondary">${entry.description}</small></td>
-          <td class="text-danger fw-semibold">${entry.debit > 0 ? formatCurrency(entry.debit) : '-'}</td>
-          <td class="text-success fw-semibold">${entry.credit > 0 ? formatCurrency(entry.credit) : '-'}</td>
-        </tr>
-      `;
-    });
-    tbody.innerHTML = html;
-  }
-
-  // Set up Quick Pay button inside Ledger Modal
-  const payBtn = document.getElementById('ledgerCollectPayBtn');
-  if (payBtn) {
-    payBtn.onclick = () => {
-      const ledgerModal = bootstrap.Modal.getInstance(document.getElementById('customerLedgerModal'));
-      if (ledgerModal) ledgerModal.hide();
-      setTimeout(() => openQuickPaymentModal(customerId), 300);
-    };
-  }
-
-  const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('customerLedgerModal'));
-  modal.show();
-}
-
-// Quick Payment Collection Modal
-function openQuickPaymentModal(customerId) {
-  const cust = window.ajanaDataStore.getCustomerById(customerId);
-  if (!cust) return;
-
-  document.getElementById('payCustId').value = cust.id;
-  document.getElementById('payCustName').value = cust.customer_name;
-  document.getElementById('payCurrentPending').textContent = formatCurrency(cust.current_pending_amount);
-  document.getElementById('payAmount').value = cust.current_pending_amount > 0 ? cust.current_pending_amount : '';
-  document.getElementById('payDate').value = new Date().toISOString().split('T')[0];
-  document.getElementById('payRef').value = '';
-  document.getElementById('payNotes').value = '';
-
-  const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('quickPaymentModal'));
-  modal.show();
-}
-
-function handleQuickPaymentSubmit(e) {
-  e.preventDefault();
-
-  const customerId = document.getElementById('payCustId').value;
-  const amount = parseFloat(document.getElementById('payAmount').value);
-  const method = document.getElementById('payMethod').value;
-  const date = document.getElementById('payDate').value;
-  const ref = document.getElementById('payRef').value.trim();
-  const notes = document.getElementById('payNotes').value.trim();
-
-  if (!customerId || isNaN(amount) || amount <= 0) {
-    showToast('Please enter a valid payment collection amount', 'warning');
-    return;
-  }
-
-  const cust = window.ajanaDataStore.getCustomerById(customerId);
-  const paymentData = {
-    customer_id: Number(customerId),
-    customer_name: cust ? cust.customer_name : 'Customer',
-    amount_paid: amount,
-    payment_method: method,
-    payment_date: date,
-    transaction_reference: ref || `${method}-REC-${Date.now().toString().slice(-4)}`,
-    notes: notes || `Direct ledger payment settlement`
-  };
-
-  window.ajanaDataStore.recordPayment(paymentData);
-  showToast(`Payment of ${formatCurrency(amount)} recorded successfully! Ledger updated.`, 'success');
-
-  const modal = bootstrap.Modal.getInstance(document.getElementById('quickPaymentModal'));
-  if (modal) modal.hide();
-
-  loadCustomers();
 }
